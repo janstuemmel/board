@@ -1,0 +1,49 @@
+{{template "head" .}}
+{{with .Post}}
+<article>
+  <section class="post">
+  <div class="head">
+    <h1 class="title">{{.Title}}</h1>
+    <span class="meta">{{if .Pinned}}{{template "pin"}} {{end}}{{.Author}} · <time title="{{full .Created}}">{{when .Created}}</time>
+      · <button type="button" class="link" data-action="/post/{{.ID}}/pin" data-pinned="{{if .Pinned}}0{{else}}1{{end}}">{{if .Pinned}}Unpin{{else}}Pin{{end}}</button>
+      <span data-own="post-{{.ID}}" hidden>· <button type="button" class="link edit-toggle">Edit</button> · <button type="button" class="link" data-action="/post/{{.ID}}/delete" data-confirm="Delete this post and all its answers?" data-next="/">Delete</button></span></span>
+  </div>
+  {{if .Body}}<div class="text">{{markdown .Body}}</div>{{end}}
+  <form class="edit" action="/post/{{.ID}}/edit" hidden>
+    <input name="title" maxlength="150" required value="{{.Title}}" aria-label="Title">
+    {{template "edit-fields" .Body}}
+  </form>
+  {{if .ImageID}}{{template "photo" .ImageID}}{{end}}
+  </section>
+{{end}}
+
+  <ul class="latest" id="answers"{{if not .Answers}} hidden{{end}}>
+    {{range .Answers}}
+    <li class="answer" id="answer-{{.ID}}" data-key="answer-{{.ID}}">
+      <b>{{.Author}}</b>
+      <div class="reply">
+        {{if .Body}}<div class="text">{{markdown .Body}}</div>{{end}}
+        <form class="edit" action="/answer/{{.ID}}/edit" hidden>
+          {{template "edit-fields" .Body}}
+        </form>
+        {{if .ImageID}}{{template "photo" .ImageID}}{{end}}
+      </div>
+      <span class="meta"><span data-own="answer-{{.ID}}" hidden><button type="button" class="link edit-toggle">Edit</button> · <button type="button" class="link" data-action="/answer/{{.ID}}/delete" data-confirm="Delete this answer?">Delete</button> · </span><time title="{{full .Created}}">{{when .Created}}</time></span>
+    </li>
+    {{end}}
+  </ul>
+
+  <form class="create" data-kind="answer" action="/post/{{.Post.ID}}/answer">
+    {{template "fields" "Answer (markdown works)"}}
+  </form>
+</article>
+{{template "foot" .}}
+
+{{define "edit-fields"}}
+<textarea name="body" rows="4" maxlength="20000" aria-label="Text">{{.}}</textarea>
+<div class="row">
+  <button type="button" class="link cancel">Cancel</button>
+  <button>Save</button>
+</div>
+<p class="error" role="alert" hidden></p>
+{{end}}

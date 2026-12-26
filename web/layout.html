@@ -1,0 +1,67 @@
+{{define "head"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}}</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<style>:root { --color: {{.Color}}; }</style>
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <a class="site" href="/">{{.Site}}</a>
+  <a class="nav search-link" href="/#search">Search</a>
+  <a class="nav new-post" href="/#new">New post</a>
+  <button type="button" class="link" id="name" title="Change your name"></button>
+</header>
+<main>
+<button type="button" id="fresh" aria-live="polite" hidden></button>
+{{end}}
+
+{{define "foot"}}
+</main>
+<dialog id="name-dialog">
+  <form method="dialog">
+    <label for="name-input">What's your name?</label>
+    <input id="name-input" maxlength="30" required autocomplete="nickname">
+    {{if .HasAdmin}}
+    <details id="admin-details">
+      <summary>Admin</summary>
+      <input type="password" id="admin-input" placeholder="Admin password" aria-label="Admin password" autocomplete="off">
+    </details>
+    {{end}}
+    <button>Save</button>
+    <p class="error" role="alert" hidden></p>
+  </form>
+</dialog>
+</body>
+</html>
+{{end}}
+
+{{define "fields"}}
+<textarea name="body" rows="5" maxlength="20000" placeholder="{{.}}" aria-label="{{.}}"></textarea>
+<div class="row">
+  {{template "upload"}}
+  <button>Send</button>
+</div>
+<p class="error" role="alert" hidden></p>
+{{end}}
+
+{{define "upload"}}<div class="upload">
+    <label>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/gif,image/webp">
+      <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h12v10H2zM2.5 11.5L6 8l2.5 2.5L10.5 8.5l3 3M10.25 5.75h.01"/></svg>
+      <img alt="" hidden>
+      <span>Add photo</span>
+    </label>
+    <button type="button" class="link remove" title="Remove photo" aria-label="Remove photo" hidden><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  </div>{{end}}
+
+{{define "photo"}}<a href="/image/{{.}}" target="_blank"><img class="photo" src="/image/{{.}}" alt="Photo"></a>{{end}}
+
+{{define "pin"}}<span class="pin" role="img" aria-label="Pinned" title="Pinned">{{template "pin-icon"}}</span>{{end}}
+
+{{define "pin-icon"}}<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h6M6 2v4.5L3.75 9.5h8.5L10 6.5V2M8 9.5V14"/></svg>{{end}}

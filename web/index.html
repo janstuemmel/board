@@ -1,0 +1,114 @@
+{{template "head" .}}
+<form class="create" id="new" data-kind="post" action="/post">
+  <input name="title" maxlength="150" required placeholder="Title" aria-label="Title">
+  {{template "fields" "Text (markdown works)"}}
+</form>
+
+<form class="search{{if .Query}} open{{end}}" id="search" action="/" role="search">
+  <input type="search" name="q" value="{{.Query}}" maxlength="100" placeholder="Search" aria-label="Search">
+  {{if .ByAnswer}}<input type="hidden" name="sort" value="answer">{{end}}
+</form>
+
+<section id="pinned" aria-label="Pinned">{{if .Pinned}}<ul class="posts">
+{{range .Pinned}}{{template "card" .}}{{end}}
+</ul>{{end}}</section>
+<div class="list-head" id="list-head"{{if not (or .Posts .Query)}} hidden{{end}}>
+  <h2>{{if .Query}}{{.Total}} found · <a href="/">Show all</a>{{else}}All posts{{end}}</h2>
+  {{if .Posts}}
+  <nav class="meta" aria-label="Sort by">
+    <a href="{{.PostURL}}"{{if not .ByAnswer}} aria-current="true"{{end}}>
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 1.75h6l3 3v9.5h-9zM6 7.5h4M6 10.5h4"/></svg>
+      Newest post
+    </a>
+    <a href="{{.AnswerURL}}"{{if .ByAnswer}} aria-current="true"{{end}}>
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2.75h12v8.5H7.5L4.5 14v-2.75H2z"/></svg>
+      Newest answer
+    </a>
+  </nav>
+  {{end}}
+</div>
+<ul class="posts" id="list" data-page="{{.Page}}"{{if .ByAnswer}} data-by-answer{{end}}>
+{{range .Posts}}{{template "card" .}}{{else}}
+  <li class="meta empty">{{if .Query}}No post or answer contains this.{{else}}Nothing here yet. Write the first post!{{end}}</li>
+{{end}}
+</ul>
+<div id="pages">{{if gt .Pages 1}}
+<nav class="pages" aria-label="Pages">
+  <span>{{with .Prev}}<a href="{{.}}" rel="prev">← Previous</a>{{end}}</span>
+  <span class="meta">Page {{.Page}} of {{.Pages}}</span>
+  <span>{{with .Next}}<a href="{{.}}" rel="next">Next →</a>{{end}}</span>
+</nav>
+{{end}}</div>
+{{template "foot" .}}
+
+{{define "card"}}
+  <li data-key="post-{{.ID}}"{{if .Pinned}} class="pinned"{{end}}>
+    <div class="head">
+      <a class="title" href="/post/{{.ID}}">{{.Title}}</a>
+      <span class="meta">{{.Author}} · <time title="{{full .Created}}">{{when .Created}}</time>
+        <span class="tools">
+          <button type="button" class="link pin-button" data-action="/post/{{.ID}}/pin" data-pinned="{{if .Pinned}}0{{else}}1{{end}}" aria-label="Pin" aria-pressed="{{.Pinned}}" title="{{if .Pinned}}Unpin{{else}}Pin{{end}}">{{template "pin-icon"}}</button>
+          <span class="tools" data-own="post-{{.ID}}" hidden>
+            {{template "edit-button"}}
+            <button type="button" class="link" title="Delete" aria-label="Delete" data-action="/post/{{.ID}}/delete" data-confirm="Delete this post and all its answers?">{{template "trash"}}</button>
+          </span></span></span>
+    </div>
+    <form class="edit" action="/post/{{.ID}}/edit" hidden>
+      <input name="title" maxlength="150" required value="{{.Title}}" aria-label="Title">
+      {{template "edit-fields" .Body}}
+    </form>
+    <div class="preview">
+      {{if .ImageID}}<a href="/post/{{.ID}}"><img class="thumb" src="/thumb/{{.ImageID}}" alt="Photo" loading="lazy"></a>{{end}}
+      {{if .Body}}{{template "content" .Body}}{{end}}
+    </div>
+    {{$post := .ID}}
+    {{$older := .Older}}
+    <div class="replies">
+      <ul class="latest"{{if not .Answers}} hidden{{end}}>
+        {{range $i, $_ := .Answers}}
+        <li data-key="answer-{{.ID}}"{{if lt $i $older}} class="older" hidden{{end}}>
+          <b>{{.Author}}</b>
+          <div class="reply preview">
+            {{if .ImageID}}<a href="/post/{{$post}}#answer-{{.ID}}"><img class="thumb" src="/thumb/{{.ImageID}}" alt="Photo" loading="lazy"></a>{{end}}
+            {{if .Body}}{{template "content" .Body}}{{end}}
+          </div>
+          <form class="edit" action="/answer/{{.ID}}/edit" hidden>
+            {{template "edit-fields" .Body}}
+          </form>
+          <span class="meta"><time title="{{full .Created}}">{{when .Created}}</time> <span class="tools" data-own="answer-{{.ID}}" hidden>
+            {{template "edit-button"}}
+            <button type="button" class="link" title="Delete" aria-label="Delete" data-action="/answer/{{.ID}}/delete" data-confirm="Delete this answer?">{{template "trash"}}</button>
+          </span></span>
+        </li>
+        {{end}}
+      </ul>
+      <div class="actions">
+        {{if $older}}<button type="button" class="link more" aria-expanded="false" data-more="Show {{$older}} more">Show {{$older}} more</button>{{end}}
+        <button type="button" class="link quick-toggle" aria-expanded="false">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M2 2.75h12v8.5H7.5L4.5 14v-2.75H2z"/></svg>
+          Answer
+        </button>
+      </div>
+      <form class="create quick" data-kind="answer" action="/post/{{.ID}}/answer" hidden>
+        <textarea name="body" rows="2" maxlength="20000" placeholder="Quick answer" aria-label="Quick answer"></textarea>
+        <div class="row">
+          {{template "upload"}}
+          <button>Send</button>
+        </div>
+        <p class="error" role="alert" hidden></p>
+      </form>
+    </div>
+  </li>
+{{end}}
+
+{{define "content"}}<div class="content">
+<div class="text">{{markdown .}}</div>
+<button type="button" class="link expand" aria-expanded="false" hidden>
+  <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5 12.5 6"/></svg>
+  <span>Show all</span>
+</button>
+</div>{{end}}
+
+{{define "edit-button"}}<button type="button" class="link edit-toggle" title="Edit" aria-label="Edit"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3l2.5 2.5L5.5 13l-3 .5.5-3z"/></svg></button>{{end}}
+
+{{define "trash"}}<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25h11M6 4V2.25h4V4M4 4.5l.6 9h6.8l.6-9M6.75 7v4M9.25 7v4"/></svg>{{end}}
