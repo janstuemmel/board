@@ -14,6 +14,15 @@ The title and the accent colour can be set with environment variables
 
     TITLE="LAN Party" COLOR="#2563eb" ./board
 
+With Docker (every push to `main` builds the image):
+
+    docker run -d --name board -p 8080:8080 -v board:/data \
+      -e TZ=Europe/Berlin -e TITLE="LAN Party" -e ADMIN_PASSWORD=secret \
+      ghcr.io/janstuemmel/board:latest
+
+`TZ` sets the time zone of the dates, without it they are in UTC. The database
+is in the volume, at `/data/board.db`.
+
 Everything, including photos, is stored in `board.db`. To back up, stop the
 server and copy that file.
 
